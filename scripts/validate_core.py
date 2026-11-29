@@ -30,8 +30,8 @@ GLYPHS = BASE / "glyphs"
 CORE_FIELDS = ["layer", "path", "modern_char", "unicode",
                "source", "source_ref", "source_url", "license"]
 QUALITY_FIELDS = ["layer", "path", "quality", "note"]
-EXPECTED_ROWS = 183_717
-EXPECTED_Q = {"byte-verified": 13_006, "metric-passed": 18_387,
+EXPECTED_ROWS = 183_714
+EXPECTED_Q = {"byte-verified": 13_006, "metric-passed": 18_384,
               "watermark-stripped": 12_274, "unverified": 140_050, "failed": 0}
 FROZEN_LAYERS = ["oracle-bone", "seal", "bronze", "clerical", "chu", "guwen", "qin",
                  "regular", "running", "cursive", "song-hans", "song-hant", "hei-hant-hk"]

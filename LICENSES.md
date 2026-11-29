@@ -9,10 +9,10 @@
 
 | 许可 | 来源代码 | 分布层 | 件数 | 全文 |
 |---|---|---|---:|---|
-| **CC0-1.0** | `zdic-*`（汉典）、`xxt-*`（小学堂） | oracle-bone / seal / bronze / clerical / chu / guwen / qin | 85,167 | 附录 A |
+| **CC0-1.0** | `zdic-*`（汉典）、`xxt-*`（小学堂） | oracle-bone / seal / bronze / clerical / chu / guwen / qin | 85,164 | 附录 A |
 | **CC-BY-4.0** | `jgw-parametric-0.3` | oracle-bone（JGW 骨架件） | 1,201 | 附录 B |
 | **OFL-1.1** | `font-noto-serif-sc` / `font-noto-serif-tc` / `font-chiron-hei-hk` / `font-mashanzheng` / `font-zhimangxing` / `font-liujianmaocao` | song-hans / song-hant / hei-hant-hk / regular / running / cursive | 97,349 | 附录 C |
-| | | **合计** | **183,717** | |
+| | | **合计** | **183,714** | |
 
 - `oracle-bone` 是混合层：JGW 骨架（CC-BY-4.0）+ 汉典拓片摹本（CC0）+ 小学堂描摹（CC0）。
 - `bronze` `clerical` `seal` `chu` `guwen` `qin`：汉典矢量件与小学堂位图描摹件并列，来源混合、许可同为 CC0。
