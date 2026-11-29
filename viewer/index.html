@@ -50,7 +50,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .banner{margin:12px 0 0;padding:12px 14px;background:#fbf1ec;border:1px solid #e8c9be;
   border-left:4px solid var(--cinnabar);border-radius:8px;font-size:13px;color:#5c3a32}
 .banner strong{display:block;margin-bottom:4px;color:var(--cinnabar)}
-main{padding:18px 24px 60px}
+main{padding:18px 24px 60px;display:flex;align-items:flex-start;gap:22px}
+.out{flex:1 1 auto;min-width:0}
 .hint{color:var(--muted);font-size:14px;padding:24px 0}
 .vgrid{position:relative;width:100%}
 .cell{position:absolute;background:var(--surface);border:1px solid var(--line);border-radius:10px;
@@ -74,10 +75,23 @@ main{padding:18px 24px 60px}
   gap:2px;background:#fbeeec;border:1px dashed var(--fa);color:var(--fa);font-size:12px;border-radius:6px}
 .missing b{font-size:12px;font-weight:650}
 .missing small{font-size:10px;opacity:.8}
-.detail{margin-top:22px;background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--cinnabar);
-  border-radius:10px;padding:18px;display:none}
-.detail.open{display:block}
-.detail h2{margin:0 0 12px;font-family:var(--serif);font-size:17px;font-weight:600}
+/* Glyph details sit in a left column that exists only while a glyph is selected. */
+.detail{flex:0 0 clamp(250px,28%,340px);position:sticky;top:14px;z-index:2;display:none;overflow:hidden;
+  background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--cinnabar);
+  border-radius:10px;padding:14px 18px 18px;box-shadow:0 2px 10px rgba(25,23,19,.06)}
+.detail.open{display:flex;flex-direction:column}
+.dscroll{overflow:auto;min-height:0}
+.detail h2{margin:0 34px 12px 0;font-family:var(--serif);font-size:17px;font-weight:600}
+.detail .x{position:absolute;top:11px;right:11px;width:28px;height:28px;padding:0;border-radius:50%;
+  line-height:1;font-size:17px;color:var(--muted)}
+.scripts{margin-top:16px;padding-top:13px;border-top:1px solid var(--line)}
+.scripts .st{font-size:12.5px;color:var(--muted);margin-bottom:7px}
+.scripts a{display:inline-block;margin:0 14px 7px 0;font-size:14px;text-decoration:none;
+  border-bottom:1px dotted currentColor}
+.scripts a.cur{color:var(--cinnabar);font-weight:600;border-bottom-style:solid}
+.scripts .note{font-size:13px;color:var(--muted)}
+.cell.sel{border-color:var(--cinnabar);box-shadow:0 0 0 3px var(--cinnabar-soft);transform:none}
+.shade{display:none}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13px;margin:0}
 .kv dt{color:var(--muted)}.kv dd{margin:0;word-break:break-all}
 .copy{margin-left:8px;padding:2px 9px;font-size:12px}
@@ -94,6 +108,13 @@ footer{padding:16px 24px 40px;color:var(--muted);font-size:12px;border-top:1px s
   .banner{margin:10px 0 0}
   main{padding:14px 14px 48px}
   footer{padding:14px 14px 32px}
+}
+/* Narrow screens: the details become a sheet over the grid instead of a second column. */
+@media (max-width:599px){
+  main{display:block}
+  .detail{position:fixed;left:10px;right:10px;bottom:10px;top:auto!important;flex-basis:auto;z-index:21;
+    max-height:72vh!important;box-shadow:0 10px 34px rgba(25,23,19,.32)}
+  .shade.on{display:block;position:fixed;inset:0;background:rgba(25,23,19,.30);z-index:20}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -123,9 +144,10 @@ footer{padding:16px 24px 40px;color:var(--muted);font-size:12px;border-top:1px s
   <div class="banner" id="banner" hidden></div>
 </header>
 <main>
-  <div id="results"></div>
-  <section class="detail" id="detail"></section>
+  <aside class="detail" id="detail" aria-label="glyph detail"></aside>
+  <div class="out"><div id="results"></div></div>
 </main>
+<div class="shade" id="shade"></div>
 <footer id="foot"></footer>
 <script>
 "use strict";
@@ -151,6 +173,9 @@ zh:{
   bFileT:"本地请求被浏览器拦截",
   bFile:"浏览器禁止 <code>file://</code> 下的本地请求。请在包根目录启动 HTTP 服务后访问本页，例如 <code>python -m http.server 8000</code>，随后访问 <code>/viewer/index.html</code>。",
   subFail:"索引不可用，原因见页首提示。",
+  dPanel:"字形详情", dClose:"关闭",
+  sTitle:"字体分层", sAll:"全部",
+  sLoading:"正在统计…", sNoChar:"这个字形没有对应的现代字，无法按字查看其他书体。",
   qTip:{"byte-verified":"与上游来源逐字节一致","metric-passed":"描摹指标达标（非人工核验）","watermark-stripped":"已删近白角标，其余与上游一致","unverified":"尚无合格证据"}
 },
 en:{
@@ -174,6 +199,9 @@ en:{
   bFileT:"Local requests are blocked by the browser",
   bFile:"Browsers prohibit local requests under <code>file://</code>. Serve the package root over HTTP, e.g. <code>python -m http.server 8000</code>, then open <code>/viewer/index.html</code>.",
   subFail:"Index unavailable; see the notice above.",
+  dPanel:"Glyph details", dClose:"Close",
+  sTitle:"Script layers", sAll:"All",
+  sLoading:"Counting…", sNoChar:"This glyph has no modern character, so its other scripts cannot be listed by character.",
   qTip:{"byte-verified":"Byte-identical to the upstream source","metric-passed":"Tracing metric passed (not human-verified)","watermark-stripped":"Near-white corner mark removed; otherwise identical to upstream","unverified":"No qualifying evidence yet"}
 }};
 var LAYER_ZH = {"oracle-bone":"甲骨文","seal":"篆书","bronze":"金文","clerical":"隶书","chu":"楚文字",
@@ -235,7 +263,8 @@ function applyLang(){
   if(mode === "empty") el("results").innerHTML = '<div class="hint">' + t("empty") + "</div>";
   if(mode === "grid") el("count").textContent = results.length.toLocaleString() + " " + t("unit");
   if(mode === "idle") el("count").textContent = t("idle");
-  if(lastDetail && el("detail").className.indexOf("open") >= 0) openDetail(lastDetail, true);
+  el("detail").setAttribute("aria-label", t("dPanel"));
+  if(lastDetail && isOpen()) openDetail(lastDetail, true);
 }
 function setLang(l){
   LANG = l;
@@ -274,6 +303,9 @@ function loadMeta(){
     META = m;
     applyLang();
     probeBase();
+    // The page opens on the oracle-bone layer, not on an empty grid.
+    el("layer").value = defaultLayer();
+    runSearch();
   }).catch(function(){
     showBanner("file");
     el("sub").textContent = t("subFail");
@@ -360,10 +392,10 @@ function runSearch(){
   var layer = el("layer").value, qf = el("quality").value;
   if(!q && !layer && !qf){
     searchSeq++;
-    results = []; gridEl = null; nodes.clear(); mode = "idle"; lastDetail = null;
+    closeDetail(true);
+    results = []; gridEl = null; nodes.clear(); mode = "idle";
     el("results").innerHTML = '<div class="hint">' + t("hint") + "</div>";
     el("count").textContent = t("idle");
-    el("detail").className = "detail";
     return;
   }
   var layers = layer ? [layer] : META.layers;
@@ -382,12 +414,15 @@ function runSearch(){
         all.push([lname, row[0], row[1], row[2], row[3], row[4]]);
       }
     });
+    // The left column describes one glyph: it stays only while the grid is about that character.
+    if(isOpen() && !(lastDetail[2] && norm(el("q").value) === norm(lastDetail[2]))) closeDetail(true);
     results = all;
     el("count").textContent = results.length.toLocaleString() + " " + t("unit");
     buildGrid();
     var top = el("results").getBoundingClientRect().top + window.scrollY;
     window.scrollTo({top: Math.max(0, top - headerH() - 12)});
     renderWindow();
+    if(isOpen()) renderScripts();
   });
 }
 
@@ -459,7 +494,7 @@ function renderWindow(){
 function cell(row, idx){
   var layer = row[0], path = row[1];
   var d = document.createElement("div");
-  d.className = "cell";
+  d.className = isSel(row) ? "cell sel" : "cell";
   var box = document.createElement("div");
   box.className = "box";
   box.dataset.key = layer + "/" + path;
@@ -482,14 +517,111 @@ function onScroll(){
   requestAnimationFrame(function(){ ticking = false; renderWindow(); });
 }
 
-/* ---- detail ------------------------------------------------------------- */
+/* ---- detail: a left column that exists only while a glyph is selected ----- */
+
+var detailSeq = 0;
+
+function defaultLayer(){
+  return META && META.layers.indexOf("oracle-bone") >= 0 ? "oracle-bone" : "";
+}
+function isOpen(){ return el("detail").className.indexOf("open") >= 0; }
+function isSel(row){ return !!lastDetail && row[0] === lastDetail[0] && row[1] === lastDetail[1]; }
+function isNarrow(){ return window.matchMedia("(max-width: 599px)").matches; }
+
+function relayout(){
+  if(!gridEl) return;
+  computeGeo();
+  gridEl.style.height = geo.height + "px";
+  renderWindow();
+}
+
+/* Hang the column just below the sticky header and keep it inside the viewport. */
+function positionDetail(){
+  var top = headerH() + 14;
+  el("detail").style.top = top + "px";
+  el("detail").style.maxHeight = Math.max(220, window.innerHeight - top - 18) + "px";
+}
+
+function markSel(){
+  nodes.forEach(function(node, idx){
+    node.classList.toggle("sel", !!results[idx] && isSel(results[idx]));
+  });
+}
+
+/* The grid re-flows when the column appears or disappears; keep the glyph on screen. */
+function ensureVisible(idx){
+  if(!gridEl || idx < 0 || idx >= results.length) return;
+  var hh = headerH();
+  var top = gridEl.getBoundingClientRect().top + Math.floor(idx / geo.cols) * geo.rowH;
+  if(top >= hh && top + geo.rowH <= window.innerHeight) return;
+  window.scrollTo({top: window.scrollY + top - hh - 12, behavior:"smooth"});
+}
+
+function closeDetail(keepView){
+  if(!isOpen()){ lastDetail = null; return; }
+  var idx = keepView === true || !gridEl ? -1 : results.findIndex(isSel);
+  lastDetail = null;
+  el("detail").className = "detail";
+  el("shade").classList.remove("on");
+  relayout();
+  markSel();
+  if(keepView !== true && !isNarrow()) ensureVisible(idx);
+}
+
+/* "All", "oracle bone", "bronze", …: one link per script that has this character. */
+function renderScripts(){
+  var box = el("scripts");
+  if(!box || !lastDetail) return;
+  var ch = lastDetail[2];
+  el("sst").hidden = !ch;
+  if(!ch){ box.innerHTML = '<div class="note">' + esc(t("sNoChar")) + "</div>"; return; }
+  if(META.layers.every(function(l){ return layerLoaded[l]; })){ drawScripts(ch); return; }
+  var my = ++detailSeq;
+  box.innerHTML = '<span class="note">' + esc(t("sLoading")) + "</span>";
+  Promise.all(META.layers.map(loadLayer)).then(function(){
+    if(my === detailSeq) drawScripts(ch);
+  });
+}
+
+function drawScripts(ch){
+  var box = el("scripts");
+  if(!box) return;
+  detailSeq++;
+  var qf = el("quality").value, sameChar = norm(el("q").value) === norm(ch), cur = el("layer").value;
+  function link(l, label){
+    var isCur = sameChar && (l || "") === (cur || "");
+    return '<a href="#" data-layer="' + l + '"' + (isCur ? ' class="cur" aria-current="true"' : "") +
+      ">" + label + "</a>";
+  }
+  var html = "";
+  META.layers.forEach(function(l){
+    var rows = layerData[l] || [], n = 0;
+    for(var i=0;i<rows.length;i++) if(rows[i][1] === ch && (!qf || rows[i][3] === qf)) n++;
+    if(!n) return;
+    html += link(l, esc(layerName(l)));
+  });
+  box.innerHTML = link("", esc(t("sAll"))) + html;
+  Array.prototype.forEach.call(box.querySelectorAll("a"), function(a){
+    a.onclick = function(e){ e.preventDefault(); showChar(ch, this.getAttribute("data-layer")); };
+  });
+}
+
+function showChar(ch, layer){
+  el("q").value = ch;
+  el("layer").value = layer || "";
+  runSearch();
+}
 
 function openDetail(row, keepScroll){
+  var wasOpen = isOpen();
   lastDetail = row;
   var layer = row[0], path = row[1], key = layer + "/" + path;
   var d = el("detail");
   d.className = "detail open";
-  d.innerHTML = "<h2>" + esc(row[2] || t("noChar")) + " · " + esc(layerName(layer)) + "</h2>" +
+  positionDetail();
+  d.innerHTML = '<button class="x" type="button" id="dx" aria-label="' + esc(t("dClose")) +
+    '" title="' + esc(t("dClose")) + '">×</button><div class="dscroll">' +
+    "<h2>" + esc(row[2] || t("noChar")) + " · " + esc(layerName(layer)) + "</h2>" +
     '<dl class="kv">' +
     "<dt>" + esc(t("dKey")) + "</dt><dd><code>" + esc(key) + "</code>" +
       '<button class="copy" type="button" id="copykey">' + esc(t("copy")) + "</button></dd>" +
@@ -499,7 +631,10 @@ function openDetail(row, keepScroll){
     "<dt>" + esc(t("dF")) + '</dt><dd><a href="' + esc(svgUrl(layer, path)) +
       '" target="_blank" rel="noopener"><code>glyphs/' + esc(key) + "</code></a></dd>" +
     "<dt>" + esc(t("dS")) + '</dt><dd id="src">' + esc(t("srcLoading")) + "</dd>" +
-    "</dl>";
+    "</dl>" +
+    '<div class="scripts"><div class="st" id="sst">' + esc(t("sTitle")) + '</div><div id="scripts"></div></div>' +
+    "</div>";
+  el("dx").onclick = function(){ closeDetail(); };
   el("copykey").onclick = function(){
     var b = this;
     if(navigator.clipboard) navigator.clipboard.writeText(key).then(function(){
@@ -514,7 +649,15 @@ function openDetail(row, keepScroll){
     dd.innerHTML = "<code>" + esc(info[0]) + "</code> · ref <code>" + esc(info[1]) + "</code><br>" +
       '<a href="' + esc(info[2]) + '" target="_blank" rel="noopener">' + esc(info[2]) + "</a>";
   });
-  if(!keepScroll) d.scrollIntoView({behavior:"smooth", block:"nearest"});
+  renderScripts();
+  markSel();
+  if(!keepScroll){
+    el("shade").classList.add("on");
+    if(!wasOpen){
+      relayout();
+      if(!isNarrow()) ensureVisible(results.findIndex(isSel));
+    }
+  }
 }
 
 /* ---- wiring ------------------------------------------------------------- */
@@ -526,21 +669,23 @@ el("q").addEventListener("input", function(){
 el("layer").addEventListener("change", runSearch);
 el("quality").addEventListener("change", runSearch);
 el("reset").addEventListener("click", function(){
-  el("q").value = ""; el("layer").value = ""; el("quality").value = "";
+  el("q").value = ""; el("layer").value = defaultLayer(); el("quality").value = "";
   runSearch();
 });
 el("lang-zh").addEventListener("click", function(){ setLang("zh"); });
 el("lang-en").addEventListener("click", function(){ setLang("en"); });
 document.addEventListener("keydown", function(e){
-  if(e.key === "Escape"){ el("detail").className = "detail"; lastDetail = null; }
+  if(e.key === "Escape") closeDetail();
 });
 window.addEventListener("scroll", onScroll, {passive:true});
 window.addEventListener("resize", function(){
-  if(!gridEl) return;
-  computeGeo();
-  gridEl.style.height = geo.height + "px";
-  renderWindow();
+  positionDetail();
+  relayout();
 });
+el("shade").addEventListener("click", function(){ closeDetail(); });
+/* The sticky header grows and shrinks with the toolbar; keep the column below it. */
+if(window.ResizeObserver) new ResizeObserver(function(){ if(isOpen()) positionDetail(); })
+  .observe(document.querySelector("header"));
 
 applyLang();
 loadMeta();
